@@ -2,6 +2,7 @@ package com.ruchij.twentytwentysix;
 
 import java.sql.Array;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -17,10 +18,12 @@ public class DayTwo implements JavaSolution {
         Violet(5, "v");
         
         int index;
+        int order;
         String symbol;
 
         Color(int index, String symbol) {
             this.index = index;
+            this.order = index == 0 ? 6 : index;
             this.symbol = symbol;
         }
 
@@ -47,6 +50,7 @@ public class DayTwo implements JavaSolution {
     public Object solve(Stream<String> input) {
         List<Color> program = input.flatMap(line -> Arrays.stream(line.split("")))
         .map(Color::parse)
+        .sorted(order())
         .toList();
 
         Color previous = Color.Red;
@@ -58,6 +62,18 @@ public class DayTwo implements JavaSolution {
         }
 
         return distance;
+    }
+
+
+    private Comparator<Color> order() {
+        return new Comparator<Color>() {
+
+            @Override
+            public int compare(Color o1, Color o2) {
+                return o2.order - o1.order;
+            }
+            
+        };
     }
 
 }
