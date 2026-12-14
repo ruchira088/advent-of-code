@@ -20,22 +20,58 @@ public class DayThreeTest {
                 """));
 
         assertEquals(1, solve("""
-                .#..#
+                .#...
+                ....#
                 .....
-                .....
-                .#..#
-                .....
+                #....
+                ...#.
                 """));
 
         assertEquals(1, solve("""
+                ..#..
                 .....
+                #...#
                 .....
-                .##..
-                .##..
-                .....
+                ..#..
                 """));
 
         assertEquals(1, solve("""
+                ....#..
+                .......
+                #......
+                .......
+                ......#
+                .......
+                ..#....
+                """));
+    }
+
+    @Test
+    void mapsWithFourSmallOneMediumAndOneLargeSquare() {
+        assertEquals(6, solve("""
+                #..#..#
+                .......
+                .......
+                #..#..#
+                .......
+                .......
+                #..#..#
+                """));
+
+        assertEquals(6, solve("""
+                ..#....
+                ....#..
+                .#....#
+                ...#...
+                #....#.
+                ..#....
+                ....#..
+                """));
+    }
+
+    @Test
+    void mapWithFiveSquares() {
+        assertEquals(5, solve("""
                 #.###
                 .##.#
                 ##.##
@@ -45,60 +81,15 @@ public class DayThreeTest {
     }
 
     @Test
-    void mapsWithTwoSquares() {
-        assertEquals(2, solve("""
-                #..#
-                .##.
-                .##.
-                #..#
-                """));
-
-        assertEquals(2, solve("""
-                #...#
-                .....
-                ..#.#
-                .....
-                #.#.#
-                """));
-
-        assertEquals(2, solve("""
-                #...#..
-                .......
-                ..#...#
-                .......
-                #...#..
-                .......
-                ..#...#
-                """));
-
-        assertEquals(2, solve("""
-                .##..
-                .##.#
-                .....
-                #.##.
-                ..##.
-                """));
-    }
-
-    @Test
-    void mapWithFourSmallAndOneLargeSquare() {
-        assertEquals(5, solve("""
-                #.#.#
-                .....
-                #.#.#
-                .....
-                #.#.#
-                """));
-    }
-
-    @Test
     void mapFullOfTrees() {
-        assertEquals(30, solve("""
-                #####
-                #####
-                #####
-                #####
-                #####
+        assertEquals(196, solve("""
+                #######
+                #######
+                #######
+                #######
+                #######
+                #######
+                #######
                 """));
     }
 }
