@@ -7,7 +7,7 @@ import com.ruchij.JavaSolution;
 public class DayFour implements JavaSolution {
     @Override
     public Object solve(Stream<String> input) {
-        return input.map(this::getRepeatingPatternLength).reduce((x, y) -> x + y);
+        return getRepeatingPatternLength(input.reduce("", (x, y) -> x + y));
     }
 
     int getRepeatingPatternLength(String input) {
