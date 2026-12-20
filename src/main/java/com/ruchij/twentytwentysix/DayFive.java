@@ -117,12 +117,9 @@ public class DayFive implements JavaSolution {
             for (Transformer transformer : instructions) {
                 var transformed = transformer.transform(entry.value);
 
-                if (!values.contains(transformed)) {
+                if (transformed < 10000 && !values.contains(transformed)) {
                     values.add(transformed);
-
-                    if (entry.count < 2) {
-                        queue.add(new Tuple(transformed, entry.count + 1));
-                    }
+                    queue.add(new Tuple(transformed, entry.count + 1));
                 }
             }   
         }
