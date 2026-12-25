@@ -10,7 +10,7 @@ import com.ruchij.JavaSolution;
 public class DaySeven implements JavaSolution {
     @Override
     public Object solve(Stream<String> input) {
-        return findShovel(input.map(this::parseLine).toList());
+        return findId("X", input.map(this::parseLine).toList());
     }
 
     sealed interface Location permits Simple, Relative, Between {
@@ -18,7 +18,8 @@ public class DaySeven implements JavaSolution {
     }
 
     record Simple(String id, int x, int y) implements Location {}
-    record Relative(String id, String relativeTo, int xDiff, int yDiff) implements Location {}
+    record Relative(String id, String relativeTo, int xDiff, int yDiff) implements Location {
+    }
     record Between(String id, String from, String to) implements Location {}
 
     record Coordinate(int x, int y) {}
@@ -40,18 +41,18 @@ public class DaySeven implements JavaSolution {
             var relativeTo = words[2];
             return new Relative(id, relativeTo, Integer.parseInt(coordinates[0]), Integer.parseInt(coordinates[1]));
         } else {
-            throw new IllegalArgumentException("Unable to parse \"%\"".formatted(line));
+            throw new IllegalArgumentException("Unable to parse \"%s\"".formatted(line));
         }
     }
 
-    Coordinate findShovel(List<Location> locations) {
-        Map<String, Location> idToLocation = new HashMap<>();
+    Coordinate findId(String id, List<Location> locations) {
+        Map<String, Location> idToLocations = new HashMap<>();
 
         for (Location location: locations) {
-            idToLocation.put(location.id(), location);
+            idToLocations.put(location.id(), location);
         }
 
-        return findId("SHOVEL", idToLocation);
+        return findId(id, idToLocations);
     }
 
     Coordinate findId(String id, Map<String, Location> locations) {
