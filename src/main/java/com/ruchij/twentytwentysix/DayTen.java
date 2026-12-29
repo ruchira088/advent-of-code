@@ -9,13 +9,19 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.PriorityQueue;
 import java.util.Set;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import com.ruchij.JavaSolution;
 
 public class DayTen implements JavaSolution {
+    final Collection<Coordinate> DIFFS = List.of(
+            new Coordinate(1, 0),
+            new Coordinate(0, 1),
+            new Coordinate(-1, 0),
+            new Coordinate(0, -1));
+
     enum Tile {
         Path('.'), Crystal('#'), Robot('@'), Shelter('S');
 
@@ -42,130 +48,120 @@ public class DayTen implements JavaSolution {
         long result = 1;
 
         for (var grid : grids) {
-            var count = instructionCount(grid);
+            var count = broadcastInstructions(grid);
             IO.println("Count: %s".formatted(count));
-            result *= count; 
+            result *= count;
         }
 
         return result;
     }
 
-    record Trip(Coordinate coordinate, int count) {
+    record RobotPositions(Set<Coordinate> robots, int count, int score) {
     }
 
-    String getLocations(Collection<Coordinate> coordinates) {
-        Comparator<Coordinate> xComparator = Comparator.comparingInt(coordinate -> coordinate.x);
-        Comparator<Coordinate> yComparator = Comparator.comparingInt(coordinate -> coordinate.y);
 
-        return coordinates.stream().sorted(xComparator.thenComparing(yComparator))
-                .map(coordinate -> "(%s, %s)".formatted(coordinate.x, coordinate.y))
-                .collect(Collectors.joining());
-    }
+    int broadcastInstructions(Map<Coordinate, Tile> grid) {
+        Map<Coordinate, Integer> distances = calculateDistances(grid);
+        var robots = find(grid, Tile.Robot);
+        var visited = new HashSet<Set<Coordinate>>();
 
-    boolean allInShelter(Map<Coordinate, Tile> grid, Set<Coordinate> robots) {
-        var usedShelters = new HashSet<Coordinate>();
-
-        for (var robot : robots) {
-            if (grid.get(robot) != Tile.Shelter) {
-                return false;
-            } else if (usedShelters.contains(robot)) {
-                throw new RuntimeException("There is already a robot at %s".formatted(robot));
-            } else {
-                usedShelters.add(robot);
-            }
-        }
-
-        return true;
-    }
-
-    record RobotPositions(Set<Coordinate> robots, int count) {
-    }
-
-    int instructionCount(Map<Coordinate, Tile> grid) {
-        var robots = getRobots(grid);
-        int count = 0;
-        var visited = new HashSet<String>();
-        var queue = new ArrayDeque<RobotPositions>();
-        queue.add(new RobotPositions(robots, count));
+        var queue = new PriorityQueue<RobotPositions>(
+            Comparator.comparingInt(robotPositions -> robotPositions.score + robotPositions.count)
+        );
+        queue.add(new RobotPositions(robots, 0, getScore(robots, distances)));
 
         while (!queue.isEmpty()) {
             var positions = queue.poll();
 
-            if (allInShelter(grid, positions.robots)) {
+            if (positions.score == 0) {
                 return positions.count;
-            }
+            } else if (!visited.contains(positions.robots)) {
+                visited.add(positions.robots);
 
-            String locations = getLocations(positions.robots);
-
-            if (!visited.contains(locations)) {
-                visited.add(locations);
-
-                for (var diff : Set.of(new Coordinate(1, 0), new Coordinate(0, 1), new Coordinate(-1, 0),
-                        new Coordinate(0, -1))) {
-
-                    var next = new HashSet<Coordinate>();
+                for (var diff : DIFFS) {
+                    var nextPostions = new HashSet<Coordinate>();
 
                     for (var robot : positions.robots) {
-                        var nextPosition = new Coordinate(robot.x + diff.x, robot.y + diff.y);
-                        var nextTile = grid.get(nextPosition);
+                        var next = new Coordinate(robot.x + diff.x, robot.y + diff.y);
 
-                        if (nextTile != null && nextTile != Tile.Crystal) {
-                            next.add(nextPosition);
+                        if (distances.containsKey(next)) {
+                            nextPostions.add(next);
                         } else {
-                            next.add(robot);
+                            nextPostions.add(robot);
                         }
                     }
 
-                    queue.add(new RobotPositions(next, positions.count() + 1));
+                    var score = getScore(nextPostions, distances);
+                    queue.add(new RobotPositions(nextPostions, positions.count + 1, score));
                 }
-
             }
-
         }
 
-        return count;
+        throw new RuntimeException("Unable to find broadcast message");
     }
 
-    Trip findShelter(Map<Coordinate, Tile> grid, Coordinate robot) {
-        var queue = new ArrayDeque<Trip>();
-        queue.add(new Trip(robot, 0));
-        var visited = new HashSet<Coordinate>();
+    int getScore(Set<Coordinate> robots, Map<Coordinate, Integer> distances) {
+        int score = 0;
+
+        for (var robot : robots) {
+            var distance = distances.get(robot);
+
+            if (distance == null) {
+                throw new RuntimeException("Distance is not defined for %s".formatted(robot));
+            }
+
+            score = Math.max(score, distance);
+        }
+
+        return score;
+    }
+
+    Map<Coordinate, Integer> calculateDistances(Map<Coordinate, Tile> grid) {
+        var distances = new HashMap<Coordinate, Integer>();
+        var shelters = find(grid, Tile.Shelter);
+
+        for (Coordinate shelter : shelters) {
+            fillDistances(distances, grid, shelter);
+        }
+
+        return distances;
+    }
+
+    record Position(Coordinate coordinate, int distance) {
+    }
+
+    void fillDistances(Map<Coordinate, Integer> distances, Map<Coordinate, Tile> grid, Coordinate shelter) {
+        var queue = new ArrayDeque<Position>();
+        queue.add(new Position(shelter, 0));
 
         while (!queue.isEmpty()) {
-            var trip = queue.poll();
+            var current = queue.poll();
 
-            if (!visited.contains(trip.coordinate)) {
-                visited.add(trip.coordinate);
+            if (!distances.containsKey(current.coordinate)) {
+                distances.put(current.coordinate, current.distance);
 
-                var tile = grid.get(trip.coordinate);
+                for (Coordinate diff : DIFFS) {
+                    var next = new Coordinate(current.coordinate.x + diff.x, current.coordinate.y + diff.y);
+                    var tile = grid.get(next);
 
-                if (tile == Tile.Shelter) {
-                    return trip;
-                } else if (tile != null && tile != Tile.Crystal) {
-                    for (var diff : Set.of(new Coordinate(1, 0), new Coordinate(0, 1), new Coordinate(-1, 0),
-                            new Coordinate(0, -1))) {
-                        var next = new Coordinate(trip.coordinate.x + diff.x, trip.coordinate.y + diff.y);
-
-                        queue.add(new Trip(next, trip.count + 1));
+                    if (tile != null && tile != Tile.Crystal) {
+                        queue.add(new Position(next, current.distance + 1));
                     }
                 }
-
             }
         }
-
-        return null;
     }
 
-    Set<Coordinate> getRobots(Map<Coordinate, Tile> grid) {
-        Set<Coordinate> robots = new HashSet<>();
+    Set<Coordinate> find(Map<Coordinate, Tile> grid, Tile tile) {
+        Set<Coordinate> coordinates = new HashSet<>();
 
         for (var entry : grid.entrySet()) {
-            if (entry.getValue() == Tile.Robot) {
-                robots.add(entry.getKey());
+            if (entry.getValue() == tile) {
+                coordinates.add(entry.getKey());
             }
         }
 
-        return robots;
+        return coordinates;
     }
 
     List<Map<Coordinate, Tile>> parse(Stream<String> input) {
